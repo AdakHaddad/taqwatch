@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="description" content="Mizan - Compact Muslim Clock with Prayer Times, Gold Nishab & Qiblah" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <title>Mizan — Muslim Compact Clock</title>
+
+    <!-- PWA Meta -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Mizan" />
+    <meta name="mobile-web-app-capable" content="yes" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Qiblah 3D Canvas Container (fixed, behind HUD) -->
+      <div id="qiblah-canvas-container" aria-hidden="true"></div>
+
+      <!-- HUD Overlay (Digital Board) -->
+      <div id="hud-overlay" class="hud-overlay">
+        <!-- Top Status Strip -->
+        <header class="top-strip" role="banner">
+          <div class="date-group">
+            <div class="gregorian-date" id="gregorian-date">Memuat tanggal...</div>
+            <div class="hijri-date" id="hijri-date">Memuat Hijriah...</div>
+          </div>
+          <div class="location-group">
+            <div class="qiblah-badge" id="qiblah-inline" title="Arah Kiblat & Jarak ke Ka'bah">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+              </svg>
+              <span id="qiblah-inline-text">--° • -- km</span>
+            </div>
+            <div class="location-info" id="location-info">Semarang</div>
+            <div class="sync-status" id="sync-status" aria-live="polite">
+              <span class="status-dot" id="status-dot" aria-hidden="true"></span>
+              <span class="status-text" id="sync-text">Offline</span>
+            </div>
+          </div>
+        </header>
+
+        <!-- Main Digital Board Grid -->
+        <main class="board-grid" role="main">
+          <!-- Left Column: Clock, Active Window, Gold Nishab, Controls -->
+          <section class="board-primary" aria-label="Jam Utama dan Nishab">
+            <div class="hero-card" id="hero-card">
+              <div class="hero-clock" id="hero-clock" aria-live="polite">--:--:--</div>
+              <div class="window-pill hidden" id="window-pill" role="status" aria-live="polite">
+                <span class="window-dot" aria-hidden="true"></span>
+                <span class="window-label" id="window-label">--</span>
+                <span class="window-sep" aria-hidden="true">•</span>
+                <span class="window-countdown" id="window-countdown">--:--:--</span>
+              </div>
+            </div>
+
+            <!-- Nishab Zakat Card -->
+            <div class="nishab-pill" id="nishab-pill" aria-label="Harga Emas dan Nishab Zakat">
+              <div class="nishab-metrics">
+                <div class="nishab-item">
+                  <span class="nishab-label">Emas / gram</span>
+                  <span class="nishab-value gold-price" id="gold-price">--</span>
+                </div>
+                <div class="nishab-item">
+                  <span class="nishab-label">Nishab 85g</span>
+                  <span class="nishab-value nishab-total" id="nishab-total">--</span>
+                </div>
+              </div>
+              <div class="nishab-meta">
+                <span class="last-synced" id="last-synced">Terakhir: --</span>
+                <button class="refresh-gold-btn" id="refresh-gold-btn" aria-label="Perbarui harga emas" title="Perbarui harga emas">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                    <path d="M3 3v5h5" />
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                    <path d="M16 16h5v5" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Board Action Controls -->
+            <div class="board-actions">
+              <button class="action-pill qiblah-toggle" id="qiblah-toggle-btn" aria-label="Tampilkan Kiblat 3D" aria-pressed="false">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+                </svg>
+                <span class="btn-label">Kiblat 3D</span>
+              </button>
+              <button class="action-pill settings-trigger" id="settings-btn" aria-label="Pengaturan" aria-expanded="false">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                </svg>
+                <span>Pengaturan</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Right Column: All 13 Worship & Prayer Times -->
+          <section class="board-schedule" aria-label="13 Penanda Waktu Ibadah">
+            <div class="schedule-board-header">
+              <h2>Jadwal Ibadah</h2>
+              <span class="next-event-chip" id="next-event-chip">Berikutnya: --</span>
+            </div>
+            <div class="schedule-grid" id="schedule-grid">
+              <!-- Populated by timelineBar.ts -->
+            </div>
+          </section>
+        </main>
+
+        <!-- Qiblah 3D Mode Floating Bar (shown only when Qiblah 3D mode is active) -->
+        <div class="qiblah-pill hidden" id="qiblah-pill" role="status" aria-live="polite">
+          <div class="qiblah-pill-item">
+            <span class="qiblah-pill-label">Arah Kiblat</span>
+            <span class="qiblah-pill-value" id="qiblah-azimuth">--°</span>
+          </div>
+          <div class="qiblah-pill-divider" aria-hidden="true"></div>
+          <div class="qiblah-pill-item">
+            <span class="qiblah-pill-label">Jarak ke Ka'bah</span>
+            <span class="qiblah-pill-value" id="qiblah-distance">-- km</span>
+          </div>
+          <button class="action-pill active" id="qiblah-exit-btn" type="button">
+            <span>Kembali ke Papan</span>
+          </button>
+        </div>
+
+        <!-- Bottom 24h Timeline Bar -->
+        <section class="timeline-bar" id="timeline-bar" aria-label="Timeline Sholat 24 Jam">
+          <div class="timeline-track-wrapper">
+            <div class="timeline-track" id="timeline-track" role="img" aria-label="Timeline sholat 24 jam">
+              <div class="daylight-band" id="daylight-band" aria-hidden="true"></div>
+              <div class="markers-container" id="markers-container"></div>
+              <div class="timeline-needle" id="timeline-needle" style="left: 0%;"></div>
+            </div>
+            <div class="timeline-labels" id="timeline-labels" aria-hidden="true"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Settings Drawer (modal) -->
+      <aside class="settings-drawer hidden" id="settings-drawer" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <div class="settings-backdrop" id="settings-backdrop"></div>
+        <div class="settings-panel">
+          <header class="settings-header">
+            <h3 id="settings-title">Pengaturan</h3>
+            <button class="icon-btn close-btn" id="settings-close" aria-label="Tutup">
+              <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </header>
+          <div class="settings-content" id="settings-content">
+            <!-- Populated by timelineBar.ts -->
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+
+    <!-- Register Service Worker -->
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js')
+            .then(reg => console.log('SW registered:', reg.scope))
+            .catch(err => console.log('SW registration failed:', err));
+        });
+      }
+    </script>
+  </body>
+</html>
